@@ -1559,9 +1559,9 @@ export default function Page_Library(): JSX.Element {
 				</div>
 
 				{Const_canOpenFull && Const_isFreeContent ? (
-					<div className="mt-3.5 flex flex-wrap gap-2 items-baseline">
+					<div className="mt-[0px] mb-[-10px] flex flex-wrap gap-2 items-baseline">
 						<span className="text-xl font-bold leading-none text-new-secondary">
-							Grátis
+							R$ 0,00
 						</span>
 					</div>
 				) : null}
@@ -1709,18 +1709,18 @@ export default function Page_Library(): JSX.Element {
 
 				{/* Quem nao tem credito (o padrao de todo aluno) nao ve nada aqui: a pagina fica igual. */}
 				{isLibraryCredit >= 1 ? (
-					<div className="mb-[18px] overflow-hidden rounded-2xl border border-new-quaternary-200 bg-gradient-to-br from-new-quaternary-50/80 to-new-quaternary-100/60 p-4 shadow-sm">
+					<div className="mb-[18px] overflow-hidden rounded-2xl border border-new-quaternary-700 bg-new-quaternary p-4 shadow-sm">
 						<div className="flex items-center gap-3">
-							<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/80 text-new-quaternary shadow-sm">
+							<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/20 text-white">
 								<Ticket size={20} />
 							</div>
 							<div className="min-w-0 flex-1">
-								<div className="text-[15px] font-semibold leading-tight text-default-900">
+								<div className="text-[15px] font-semibold leading-tight text-white">
 									{isLibraryCredit === 1
 										? "Você tem 1 crédito"
 										: `Você tem ${isLibraryCredit} créditos`}
 								</div>
-								<div className="mt-0.5 text-xs text-default-500">
+								<div className="mt-0.5 text-xs text-white/80">
 									{isLibraryCredit === 1
 										? "Use para desbloquear 1 conteúdo, sem pagar nada."
 										: "Use para desbloquear os conteúdos que quiser, sem pagar nada."}
