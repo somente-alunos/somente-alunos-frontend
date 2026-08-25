@@ -300,6 +300,10 @@ function Function_hasOldPriceContent(Parameter_content: Type_libraryDisplayConte
 	)
 }
 
+function Function_isFreeContent(Parameter_content: Type_libraryDisplayContent): boolean {
+	return Parameter_content.current_price_content <= 0
+}
+
 function Function_isPrevisionContent(Parameter_content: Type_libraryDisplayContent): boolean {
 	return !Parameter_content.is_available_now
 }
@@ -1373,6 +1377,7 @@ export default function Page_Library(): JSX.Element {
 		const Const_isUnavailable = !Const_canOpenPreview && !Const_canOpenFull
 		const Const_isNonAcquiredAvailable = !Let_contentSingle.is_acquired_content && Const_canOpenPreview
 		const Const_canOpenViewer = !!Let_contentSingle.raw_content && (Const_canOpenFull || Const_canOpenPreview)
+		const Const_isFreeContent = Function_isFreeContent(Let_contentSingle)
 		const Const_isLoadingThisContent = isViewerLoading && isViewerItem?.content_uuid === Let_contentSingle.content_uuid
 		const Const_isGhostSyncing = isSyncActive && Function_isGhostContent(Let_contentSingle)
 
@@ -1467,12 +1472,20 @@ export default function Page_Library(): JSX.Element {
 						</span>
 					) : null}
 
-					{Const_isUnavailable && Let_contentSingle.current_price_content ? (
+					{Const_isUnavailable && typeof Let_contentSingle.current_price_content === "number" ? (
 						<span className="inline-flex min-h-8 items-center rounded-full bg-new-secondary-100 px-3 text-sm font-semibold text-new-secondary-700">
 							{Function_formatCurrencyBRL(Let_contentSingle.current_price_content)}
 						</span>
 					) : null}
 				</div>
+
+				{Const_canOpenFull && Const_isFreeContent ? (
+					<div className="mt-3.5 flex flex-wrap gap-2 items-baseline">
+						<span className="text-xl font-bold leading-none text-new-secondary">
+							Grátis
+						</span>
+					</div>
+				) : null}
 
 				{Const_isNonAcquiredAvailable ? (
 					<div className="mt-3.5 flex flex-wrap gap-2 items-baseline">

@@ -373,7 +373,8 @@ export default function Page_Carrinho(): JSX.Element {
 			}
 
 			const Const_responseBody = await Const_response.json() as Type_cartResponse
-			const Const_serverCartArray = Array.isArray(Const_responseBody.cartArray) ? Const_responseBody.cartArray : []
+			const Const_serverCartArray = (Array.isArray(Const_responseBody.cartArray) ? Const_responseBody.cartArray : [])
+				.filter((Parameter_single) => Parameter_single.current_price_content > 0)
 			Function_setCartArrayIfDifferent(Const_serverCartArray)
 			Function_saveCartOnStorage(isCartStorageKey, Const_serverCartArray)
 		}
@@ -403,7 +404,10 @@ export default function Page_Carrinho(): JSX.Element {
 			return
 		}
 
-		const Const_cachedCartArray = Function_getCartFromStorage(isCartStorageKey)
+		const Const_cachedCartArrayRaw = Function_getCartFromStorage(isCartStorageKey)
+		const Const_cachedCartArray = Const_cachedCartArrayRaw
+			? Const_cachedCartArrayRaw.filter((Parameter_single) => Parameter_single.current_price_content > 0)
+			: null
 		if (Const_cachedCartArray) {
 			const Const_cachedSignature = Function_getCartSignature(Const_cachedCartArray)
 			if (Const_cachedSignature !== isCartSignatureRef.current) {
@@ -460,7 +464,8 @@ export default function Page_Carrinho(): JSX.Element {
 			}
 
 			const Const_responseBody = await Const_response.json() as Type_cartResponse
-			const Const_serverCartArray = Array.isArray(Const_responseBody.cartArray) ? Const_responseBody.cartArray : []
+			const Const_serverCartArray = (Array.isArray(Const_responseBody.cartArray) ? Const_responseBody.cartArray : [])
+				.filter((Parameter_single) => Parameter_single.current_price_content > 0)
 			Function_setCartArrayIfDifferent(Const_serverCartArray)
 			Function_saveCartOnStorage(isCartStorageKey, Const_serverCartArray)
 		}

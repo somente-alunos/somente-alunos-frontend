@@ -289,8 +289,9 @@ export default function Page_ConteudoNovo(): JSX.Element {
 		const Const_previsionContent = Function_getTrimmedString(isPrevisionContent)
 		const Const_priceNormalized = isCurrentPriceContent.replace(",", ".").trim()
 		const Const_currentPriceContent = Number(Const_priceNormalized)
+		const Const_isCurrentPriceContentValid = Const_priceNormalized.length > 0 && Number.isFinite(Const_currentPriceContent) && Const_currentPriceContent >= 0
 
-		if (!Const_nameContent || !Const_collegeUuidContent || !Const_courseUuidContent || !(Const_currentPriceContent > 0)) {
+		if (!Const_nameContent || !Const_collegeUuidContent || !Const_courseUuidContent || !Const_isCurrentPriceContentValid) {
 			setPageError("Preencha nome, preço, faculdade e curso corretamente.")
 			return
 		}
