@@ -6,7 +6,8 @@ import { Component_ContentViewerModalClient } from "@/component/shared/content_v
 import {
 	Type_backendCollege,
 	Type_backendContentBiblioteca,
-	Type_backendCourse
+	Type_backendCourse,
+	Type_backendStudentUsarCreditoResponse
 } from "@/env"
 import {
 	Button,
@@ -30,6 +31,7 @@ import {
 	LibraryBig,
 	RefreshCw,
 	ShoppingCart,
+	Ticket,
 	Trophy
 } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -388,6 +390,7 @@ export default function Page_Library(): JSX.Element {
 		setSession,
 		libraryContentArray: isLibraryContentArray,
 		libraryBuyer: isLibraryBuyer,
+		libraryCredit: isLibraryCredit,
 		refreshLibrary
 	} = useContext(PageContext)
 
@@ -421,6 +424,11 @@ export default function Page_Library(): JSX.Element {
 	const [isViewerDownloadLoading, setViewerDownloadLoading] = useState(false)
 	const [isPressedLibraryCardUuid, setPressedLibraryCardUuid] = useState("")
 	const [isOldContentVisibleCount, setOldContentVisibleCount] = useState(Const_oldContentInitialVisibleCount)
+
+	const [isCreditModalOpen, setCreditModalOpen] = useState(false)
+	const [isCreditModalStep, setCreditModalStep] = useState<"confirm" | "loading" | "done">("confirm")
+	const [isCreditModalContent, setCreditModalContent] = useState<Type_backendContentBiblioteca | null>(null)
+	const [isCreditModalError, setCreditModalError] = useState("")
 
 	const [isSyncActive, setSyncActive] = useState(false)
 	const [isSyncProgress, setSyncProgress] = useState(0)
@@ -794,6 +802,77 @@ export default function Page_Library(): JSX.Element {
 			setCartActionLoadingUuid("")
 		}
 	}, [Const_router, isCartActionLoadingUuid, isNavigationLoadingTarget])
+
+	const Function_openCreditModal = useCallback((Parameter_content: Type_backendContentBiblioteca | null): void => {
+		if (!Parameter_content) {
+			return
+		}
+
+		setCreditModalContent(Parameter_content)
+		setCreditModalStep("confirm")
+		setCreditModalError("")
+		setCreditModalOpen(true)
+	}, [])
+
+	const Function_closeCreditModal = useCallback((): void => {
+		// Enquanto o desbloqueio esta no ar, fechar deixaria o aluno sem saber se o credito foi gasto.
+		if (isCreditModalStep === "loading") {
+			return
+		}
+
+		setCreditModalOpen(false)
+		setCreditModalError("")
+	}, [isCreditModalStep])
+
+	const Function_confirmUseCredit = useCallback(async (): Promise<void> => {
+		if (!isCreditModalContent || isCreditModalStep === "loading") {
+			return
+		}
+
+		const Const_content = isCreditModalContent
+
+		try {
+			setCreditModalError("")
+			setCreditModalStep("loading")
+
+			const Const_response = await fetch(`${process.env.NEXT_PUBLIC_Env_urlApiBackend}/post/student/usar-credito`, {
+				method: "POST",
+				headers: { "content-type": "application/json; charset=utf-8" },
+				credentials: "include",
+				body: JSON.stringify({ content_uuid: Const_content.content_uuid })
+			})
+
+			if (!Const_response.ok) {
+				if (Const_response.status === 451) {
+					Const_router.push("/entrar")
+					return
+				}
+
+				// 462 e o unico codigo que significa "acabou o saldo": o backend recusou o debito porque
+				// o credito ja tinha sido gasto em outra aba. Refaz a biblioteca para o saldo na tela
+				// parar de mentir.
+				if (Const_response.status === 462) {
+					setCreditModalStep("confirm")
+					setCreditModalError("Seus créditos acabaram.")
+					refreshLibrary().catch(() => undefined)
+					return
+				}
+
+				throw new Error("Falha ao desbloquear o conteúdo com crédito")
+			}
+
+			await Const_response.json() as Type_backendStudentUsarCreditoResponse
+
+			// A propria biblioteca ja devolve isAcquiredContent atualizado e o novo saldo de uma vez.
+			await refreshLibrary()
+
+			setCreditModalStep("done")
+		}
+		catch {
+			setCreditModalStep("confirm")
+			setCreditModalError("Não foi possível desbloquear agora. Tente de novo.")
+		}
+	}, [Const_router, isCreditModalContent, isCreditModalStep, refreshLibrary])
 
 	const Function_loadViewerFile = useCallback(async (Parameter_content: Type_backendContentBiblioteca): Promise<void> => {
 		setViewerLoading(true)
@@ -1538,6 +1617,22 @@ export default function Page_Library(): JSX.Element {
 							>
 								Adicionar
 							</Button>
+							{isLibraryCredit >= 1 ? (
+								<Button
+									size="md"
+									variant="solid"
+									className="px-4 text-sm font-semibold bg-new-quaternary text-white active:bg-new-quaternary-700"
+									startContent={<Ticket size={18} />}
+									isDisabled={!!isCartActionLoadingUuid || !!isNavigationLoadingTarget}
+									onClick={(Parameter_event) => {
+										// O card inteiro e clicavel, sem isso o viewer abriria por baixo do modal.
+										Parameter_event.stopPropagation()
+										Function_openCreditModal(Let_contentSingle.raw_content)
+									}}
+								>
+									Usar crédito
+								</Button>
+							) : null}
 						</>
 					) : Const_canOpenFull ? (
 						<Button
@@ -1611,6 +1706,29 @@ export default function Page_Library(): JSX.Element {
 						Carrinho
 					</Button>
 				</div>
+
+				{/* Quem nao tem credito (o padrao de todo aluno) nao ve nada aqui: a pagina fica igual. */}
+				{isLibraryCredit >= 1 ? (
+					<div className="mb-[18px] overflow-hidden rounded-2xl border border-new-quaternary-200 bg-gradient-to-br from-new-quaternary-50/80 to-new-quaternary-100/60 p-4 shadow-sm">
+						<div className="flex items-center gap-3">
+							<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/80 text-new-quaternary shadow-sm">
+								<Ticket size={20} />
+							</div>
+							<div className="min-w-0 flex-1">
+								<div className="text-[15px] font-semibold leading-tight text-default-900">
+									{isLibraryCredit === 1
+										? "Você tem 1 crédito"
+										: `Você tem ${isLibraryCredit} créditos`}
+								</div>
+								<div className="mt-0.5 text-xs text-default-500">
+									{isLibraryCredit === 1
+										? "Use para desbloquear 1 conteúdo, sem pagar nada."
+										: "Use para desbloquear os conteúdos que quiser, sem pagar nada."}
+								</div>
+							</div>
+						</div>
+					</div>
+				) : null}
 
 				<div className="mb-5 flex gap-x-3 gap-y-0 flex-wrap">
 					<div className="flex items-center gap-2">
@@ -1836,6 +1954,118 @@ export default function Page_Library(): JSX.Element {
 					)}
 				*/}
 			</div>
+
+			<Modal
+				isOpen={isCreditModalOpen}
+				hideCloseButton
+				backdrop="blur"
+				placement="center"
+				size="sm"
+				isDismissable={isCreditModalStep !== "loading"}
+				isKeyboardDismissDisabled={isCreditModalStep === "loading"}
+				onOpenChange={(Parameter_isOpen) => {
+					if (!Parameter_isOpen) {
+						Function_closeCreditModal()
+					}
+				}}
+				classNames={{
+					base: "m-4 max-w-[420px] rounded-2xl",
+					body: "px-5 pt-5 pb-2",
+					footer: "px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+				}}
+			>
+				<ModalContent>
+					{isCreditModalStep === "done" ? (
+						<>
+							<ModalBody>
+								<div className="flex flex-col items-center text-center">
+									<div className="animate-credit-pop flex h-16 w-16 items-center justify-center rounded-full bg-new-secondary-100 text-new-secondary">
+										<Check size={34} strokeWidth={3} />
+									</div>
+
+									<div className="animate-credit-rise mt-4 text-xl font-bold leading-tight text-default-900">
+										Conteúdo desbloqueado!
+									</div>
+
+									<div className="animate-credit-rise mt-3 w-full rounded-xl border border-default-200 bg-default-50 px-3 py-2.5 text-[15px] font-semibold text-default-800">
+										{isCreditModalContent?.name_content}
+									</div>
+
+									<div className="animate-credit-rise mt-3 text-sm text-default-500">
+										Agora é seu. Pode abrir quando quiser.
+									</div>
+								</div>
+							</ModalBody>
+
+							<ModalFooter>
+								<Button
+									size="lg"
+									variant="solid"
+									className="w-full text-base font-semibold bg-new-secondary text-white active:bg-new-secondary-700"
+									onClick={Function_closeCreditModal}
+								>
+									OK
+								</Button>
+							</ModalFooter>
+						</>
+					) : (
+						<>
+							<ModalBody>
+								<div className="flex flex-col items-center text-center">
+									<div className="flex h-16 w-16 items-center justify-center rounded-full bg-new-quaternary-100 text-new-quaternary">
+										<Ticket size={32} />
+									</div>
+
+									<div className="mt-4 text-xl font-bold leading-tight text-default-900">
+										Usar 1 crédito?
+									</div>
+
+									<div className="mt-3 w-full rounded-xl border border-default-200 bg-default-50 px-3 py-2.5 text-[15px] font-semibold text-default-800">
+										{isCreditModalContent?.name_content}
+									</div>
+
+									<div className="mt-3 text-sm text-default-500">
+										{isLibraryCredit <= 1
+											? "Depois você fica sem créditos."
+											: isLibraryCredit === 2
+												? "Depois você fica com 1 crédito."
+												: `Depois você fica com ${isLibraryCredit - 1} créditos.`}
+									</div>
+
+									{isCreditModalError ? (
+										<div className="mt-3 w-full rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700">
+											{isCreditModalError}
+										</div>
+									) : null}
+								</div>
+							</ModalBody>
+
+							<ModalFooter className="flex flex-col-reverse gap-2 sm:flex-row">
+								<Button
+									size="lg"
+									variant="light"
+									className="w-full text-base font-semibold text-default-600 sm:w-auto sm:flex-1"
+									isDisabled={isCreditModalStep === "loading"}
+									onClick={Function_closeCreditModal}
+								>
+									Cancelar
+								</Button>
+								<Button
+									size="lg"
+									variant="solid"
+									className="w-full text-base font-semibold bg-new-quaternary text-white active:bg-new-quaternary-700 sm:w-auto sm:flex-1"
+									isLoading={isCreditModalStep === "loading"}
+									onClick={() => {
+										Function_confirmUseCredit().catch(() => undefined)
+									}}
+								>
+									{isCreditModalStep === "loading" ? "Desbloqueando…" : "Sim, desbloquear"}
+								</Button>
+							</ModalFooter>
+						</>
+					)}
+				</ModalContent>
+			</Modal>
 
 			<Modal
 				isOpen={isSelectionModalOpen}

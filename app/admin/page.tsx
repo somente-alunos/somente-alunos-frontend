@@ -64,6 +64,7 @@ type Type_metricStudent = {
 	college_uuid_student?: string | null;
 	course_uuid_student?: string | null;
 	class_student?: string | null;
+	credit_student?: number | null;
 }
 
 type Type_metricCollege = {
@@ -554,6 +555,11 @@ export default function Page_Admin(): JSX.Element {
 		class_student: ''
 	})
 
+	const [isPatchStudentForm, setPatchStudentForm] = useState<{ student_uuid: string; credit_student: string; }>({
+		student_uuid: '',
+		credit_student: ''
+	})
+
 	const [isCreateCollegeForm, setCreateCollegeForm] = useState<Type_collegeFormState>({
 		college_uuid: '',
 		name_college: '',
@@ -684,6 +690,18 @@ export default function Page_Admin(): JSX.Element {
 			label: `${Parameter_student.student_uuid} (${Parameter_student.ra_student || Parameter_student.cpf_student || 'sem RA/CPF'})`
 		})),
 		[Const_studentArray]
+	)
+
+	const Const_patchStudentCreditCurrent = useMemo<number | null>(
+		() => {
+			const Const_student = Const_studentArray.find((Parameter_student) => Parameter_student.student_uuid === isPatchStudentForm.student_uuid)
+			if (!Const_student) {
+				return null
+			}
+
+			return typeof Const_student.credit_student === 'number' ? Const_student.credit_student : 0
+		},
+		[Const_studentArray, isPatchStudentForm.student_uuid]
 	)
 
 	const Const_collegeOptionArray = useMemo<Type_selectOption[]>(
@@ -985,6 +1003,38 @@ export default function Page_Admin(): JSX.Element {
 			method: 'POST',
 			path: '/post/admin/student',
 			jsonBody: Const_body
+		})
+		if (Const_requestLog.ok) {
+			await Function_refreshMetric()
+		}
+	}
+
+	const Function_patchStudent = async (): Promise<void> => {
+		const Const_studentUuid = Function_getTrimmedStringOrUndefined(isPatchStudentForm.student_uuid)
+		if (!Const_studentUuid) {
+			alert('student_uuid é obrigatório para patch.')
+			return
+		}
+
+		const Const_creditStudentTrimmed = Function_getTrimmedStringOrUndefined(isPatchStudentForm.credit_student)
+		if (!Const_creditStudentTrimmed) {
+			alert('credit_student é obrigatório para patch.')
+			return
+		}
+
+		const Const_creditStudent = Number(Const_creditStudentTrimmed)
+		if (!Number.isInteger(Const_creditStudent) || Const_creditStudent < 0) {
+			alert('credit_student deve ser um número inteiro maior ou igual a zero.')
+			return
+		}
+
+		const Const_requestLog = await Function_runRequest({
+			method: 'PATCH',
+			path: '/patch/admin/student',
+			jsonBody: {
+				student_uuid: Const_studentUuid,
+				credit_student: Const_creditStudent
+			}
 		})
 		if (Const_requestLog.ok) {
 			await Function_refreshMetric()
@@ -1687,7 +1737,7 @@ export default function Page_Admin(): JSX.Element {
 					<div className="grid gap-4">
 						<div className="rounded-xl border border-slate-700/80 bg-slate-900/70 px-4 py-3">
 							<p className="text-sm font-semibold tracking-tight">Seção Estudante</p>
-							<p className="mt-1 text-xs text-slate-400">Ordem: GET, POST, PATCH e DELETE. Endpoint disponível: POST.</p>
+							<p className="mt-1 text-xs text-slate-400">Ordem: GET, POST, PATCH e DELETE. Endpoints disponíveis: POST e PATCH.</p>
 						</div>
 						<Component_FormSection
 							title="POST /post/admin/student"
@@ -1701,6 +1751,24 @@ export default function Page_Admin(): JSX.Element {
 								<Component_Field label="class_student (opcional)" value={isCreateStudentForm.class_student} onChange={(Parameter_value) => setCreateStudentForm((Parameter_previous) => ({ ...Parameter_previous, class_student: Parameter_value }))} />
 							</div>
 							<button onClick={Function_createStudent} className="rounded-lg bg-sky-500 px-3 py-2 text-sm font-semibold text-slate-950">
+								Executar
+							</button>
+						</Component_FormSection>
+
+						<Component_FormSection
+							title="PATCH /patch/admin/student"
+							subtitle="Define quantos créditos o aluno passa a ter (valor absoluto, não incremento). 1 crédito = 1 conteúdo pago desbloqueado."
+						>
+							<div className="grid gap-3 md:grid-cols-2">
+								<Component_SelectOrTypeField label="student_uuid" value={isPatchStudentForm.student_uuid} onChange={(Parameter_value) => setPatchStudentForm((Parameter_previous) => ({ ...Parameter_previous, student_uuid: Parameter_value }))} options={Const_studentOptionArray} listId="patch-student-uuid" />
+								<Component_Field label="credit_student (inteiro, 0 ou mais)" value={isPatchStudentForm.credit_student} onChange={(Parameter_value) => setPatchStudentForm((Parameter_previous) => ({ ...Parameter_previous, credit_student: Parameter_value }))} />
+							</div>
+							<p className="text-xs text-slate-400">
+								{Const_patchStudentCreditCurrent === null
+									? 'Selecione um aluno para ver o saldo atual.'
+									: `Saldo atual desse aluno: ${Const_patchStudentCreditCurrent} crédito(s).`}
+							</p>
+							<button onClick={Function_patchStudent} className="rounded-lg bg-sky-500 px-3 py-2 text-sm font-semibold text-slate-950">
 								Executar
 							</button>
 						</Component_FormSection>
@@ -1995,7 +2063,7 @@ export default function Page_Admin(): JSX.Element {
 								</p>
 							</div>
 						</Component_FormSection>
-						<Component_FormSection title="Histórico de pagamento (POST/PATCH)">
+						<Component_FormSection title="Histórico de pagamento (POST/PATCH)" subtitle="student_uuid_seller_sale_history aceita qualquer UUID, sem precisar existir na tabela student. Comprador e conteúdo continuam sendo validados.">
 							<div className="grid gap-3 md:grid-cols-2">
 								<div className="rounded-lg border border-slate-700 p-3">
 									<p className="mb-2 text-xs font-semibold text-slate-300">POST /post/admin/historico-pagamento</p>

@@ -209,6 +209,13 @@ export type Type_backendStudentSessaoResponse = {
 export type Type_backendStudentBibliotecaResponse = {
     contentArray: Type_backendContentBiblioteca[];
     buyer?: true;
+    credit?: number; // ausente quando o aluno nao tem credito
+};
+
+export type Type_backendStudentUsarCreditoResponse = {
+    contentUuid: string;
+    creditRemaining: number;
+    alreadyAcquired?: true;
 };
 
 export type Type_backendStudentPostadoResponse = {

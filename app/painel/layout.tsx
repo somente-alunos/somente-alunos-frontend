@@ -77,7 +77,7 @@ function Function_getLibrarySignature(Parameter_contentArray: Type_backendStuden
 
 function Function_getLibraryFromStorage(
 	Parameter_storageKey: string
-): { contentArray: Type_backendStudentBibliotecaResponse["contentArray"]; buyer: boolean } | null {
+): { contentArray: Type_backendStudentBibliotecaResponse["contentArray"]; buyer: boolean; credit: number } | null {
 	if (typeof localStorage === "undefined" || !Parameter_storageKey) {
 		return null
 	}
@@ -88,14 +88,15 @@ function Function_getLibraryFromStorage(
 			return null
 		}
 
-		const Const_storageUnknown = JSON.parse(Const_storageValue) as { contentArray?: unknown; buyer?: unknown }
+		const Const_storageUnknown = JSON.parse(Const_storageValue) as { contentArray?: unknown; buyer?: unknown; credit?: unknown }
 		if (!Array.isArray(Const_storageUnknown?.contentArray)) {
 			return null
 		}
 
 		return {
 			contentArray: Const_storageUnknown.contentArray as Type_backendStudentBibliotecaResponse["contentArray"],
-			buyer: Const_storageUnknown.buyer === true
+			buyer: Const_storageUnknown.buyer === true,
+			credit: typeof Const_storageUnknown.credit === "number" && Const_storageUnknown.credit > 0 ? Const_storageUnknown.credit : 0
 		}
 	}
 	catch {
@@ -106,7 +107,8 @@ function Function_getLibraryFromStorage(
 function Function_saveLibraryOnStorage(
 	Parameter_storageKey: string,
 	Parameter_contentArray: Type_backendStudentBibliotecaResponse["contentArray"],
-	Parameter_buyer: boolean
+	Parameter_buyer: boolean,
+	Parameter_credit: number
 ): void {
 	if (typeof localStorage === "undefined" || !Parameter_storageKey) {
 		return
@@ -114,7 +116,8 @@ function Function_saveLibraryOnStorage(
 
 	localStorage.setItem(Parameter_storageKey, JSON.stringify({
 		contentArray: Parameter_contentArray,
-		buyer: Parameter_buyer
+		buyer: Parameter_buyer,
+		credit: Parameter_credit
 	}))
 }
 
@@ -125,9 +128,11 @@ export default function Layout_Painel(Parameter_content: Readonly<{ children: Re
 	const [isSession, setSession] = useState<Type_panelSession | null>(null)
 	const [isLibraryContentArray, setLibraryContentArray] = useState<Type_backendStudentBibliotecaResponse['contentArray']>([])
 	const [isLibraryBuyer, setLibraryBuyer] = useState(false)
+	const [isLibraryCredit, setLibraryCredit] = useState(0)
 	const [isStudentUuidHeader, setStudentUuidHeader] = useState('')
 	const isLibrarySignatureRef = useRef(Function_getLibrarySignature([]))
 	const isLibraryBuyerRef = useRef(false)
+	const isLibraryCreditRef = useRef(0)
 	const isSessionRevalidatedRef = useRef(false)
 
 	const Function_getRedirectToLoginUrl = useCallback((): string => {
@@ -173,10 +178,13 @@ export default function Layout_Painel(Parameter_content: Readonly<{ children: Re
 		const Const_responseBody = await Const_response.json() as Type_backendStudentBibliotecaResponse
 		const Const_contentArray = Array.isArray(Const_responseBody.contentArray) ? Const_responseBody.contentArray : []
 		const Const_buyer = Const_responseBody.buyer === true
+		// Chave ausente no payload significa zero credito, que e o padrao de todo aluno.
+		const Const_credit = typeof Const_responseBody.credit === "number" && Const_responseBody.credit > 0 ? Const_responseBody.credit : 0
 		const Const_nextSignature = Function_getLibrarySignature(Const_contentArray)
 
 		const Const_isContentChanged = isLibrarySignatureRef.current !== Const_nextSignature
 		const Const_isBuyerChanged = isLibraryBuyerRef.current !== Const_buyer
+		const Const_isCreditChanged = isLibraryCreditRef.current !== Const_credit
 
 		if (Const_isContentChanged) {
 			isLibrarySignatureRef.current = Const_nextSignature
@@ -186,12 +194,16 @@ export default function Layout_Painel(Parameter_content: Readonly<{ children: Re
 			isLibraryBuyerRef.current = Const_buyer
 			setLibraryBuyer(Const_buyer)
 		}
+		if (Const_isCreditChanged) {
+			isLibraryCreditRef.current = Const_credit
+			setLibraryCredit(Const_credit)
+		}
 
 		// localStorage.setItem e sincrono e escreve em disco: rodar isso a cada poll
 		// (1.5s) trava a main thread e faz a barra, o percentual e ate as animacoes de
 		// CSS engasgarem. So grava quando algo realmente mudou.
-		if (Const_isContentChanged || Const_isBuyerChanged) {
-			Function_saveLibraryOnStorage(Const_storageKey, Const_contentArray, Const_buyer)
+		if (Const_isContentChanged || Const_isBuyerChanged || Const_isCreditChanged) {
+			Function_saveLibraryOnStorage(Const_storageKey, Const_contentArray, Const_buyer, Const_credit)
 		}
 
 		return Const_contentArray
@@ -309,6 +321,8 @@ export default function Layout_Painel(Parameter_content: Readonly<{ children: Re
 			}
 			isLibraryBuyerRef.current = Const_cached.buyer
 			setLibraryBuyer(Const_cached.buyer)
+			isLibraryCreditRef.current = Const_cached.credit
+			setLibraryCredit(Const_cached.credit)
 		}
 		else {
 			const Const_emptySignature = Function_getLibrarySignature([])
@@ -348,6 +362,7 @@ export default function Layout_Painel(Parameter_content: Readonly<{ children: Re
 							libraryContentArray: isLibraryContentArray,
 							setLibraryContentArray,
 							libraryBuyer: isLibraryBuyer,
+							libraryCredit: isLibraryCredit,
 							refreshLibrary: Function_refreshLibrary
 						}}>
 							{Const_children}

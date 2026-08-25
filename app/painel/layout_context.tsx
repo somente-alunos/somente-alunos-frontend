@@ -11,5 +11,6 @@ export const PageContext = createContext({} as {
 	libraryContentArray: Type_backendContentBiblioteca[];
 	setLibraryContentArray: Dispatch<SetStateAction<Type_backendContentBiblioteca[]>>;
 	libraryBuyer: boolean;
+	libraryCredit: number;
 	refreshLibrary: () => Promise<Type_backendContentBiblioteca[]>;
 })
