@@ -282,6 +282,37 @@ function Function_getContentUpdateMs(Parameter_content: Type_libraryDisplayConte
 	return Number.isNaN(Const_updateMs) ? 0 : Const_updateMs
 }
 
+function Function_getContentUpdateSupportLabel(Parameter_contentUpdate: string): string {
+	const Const_updateValue = Parameter_contentUpdate.trim()
+	const Const_sqlDateMatch = Const_updateValue.match(/^(\d{4,})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/)
+
+	// O D1 grava content_update com CURRENT_TIMESTAMP, ou seja, em UTC.
+	const Const_updateDate = Const_sqlDateMatch
+		? new Date(Date.UTC(
+			Number(Const_sqlDateMatch[1]),
+			Number(Const_sqlDateMatch[2]) - 1,
+			Number(Const_sqlDateMatch[3]),
+			Number(Const_sqlDateMatch[4]),
+			Number(Const_sqlDateMatch[5]),
+			Number(Const_sqlDateMatch[6])
+		))
+		: new Date(Const_updateValue)
+
+	if (Number.isNaN(Const_updateDate.getTime())) {
+		return Const_updateValue
+	}
+
+	return Const_updateDate.toLocaleString("pt-BR", {
+		timeZone: "America/Sao_Paulo",
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+		hour: "2-digit",
+		minute: "2-digit",
+		hour12: false
+	}).replace(", ", " - ")
+}
+
 function Function_isContentUpdateAtLeastOneDayInFuture(
 	Parameter_content: Type_libraryDisplayContent,
 	Parameter_nowMs: number
@@ -1470,7 +1501,7 @@ export default function Page_Library(): JSX.Element {
 			})
 		}
 
-		return (
+		const Const_libraryCardElement = (
 			<div
 				key={Let_contentSingle.content_uuid}
 				className={`rounded-md border pt-2.5 pb-4 px-2.5 transition-colors ${
@@ -1667,6 +1698,21 @@ export default function Page_Library(): JSX.Element {
 				</div>
 			</div>
 		)
+
+		// O aluno normal continua recebendo exatamente o mesmo elemento de antes.
+		if (!isAllContentUnlocked) {
+			return Const_libraryCardElement
+		}
+
+		return (
+			<div key={`support-${Let_contentSingle.content_uuid}`} className="flex flex-col gap-1">
+				<div className="select-text break-all px-1 font-mono text-[11px] leading-tight text-default-500">
+					<div>{Let_contentSingle.content_uuid}</div>
+					<div>{Function_getContentUpdateSupportLabel(Let_contentSingle.content_update)}</div>
+				</div>
+				{Const_libraryCardElement}
+			</div>
+		)
 	}
 
 	return (
@@ -1796,7 +1842,10 @@ export default function Page_Library(): JSX.Element {
 
 				{isAllContentUnlocked ? (
 					<div className="mb-4 rounded-xl border border-warning-200 bg-warning-50 p-3 text-sm text-warning-700">
-						✓ Todos os conteúdos desbloqueados
+						<div>✓ Todos os conteúdos desbloqueados</div>
+						<div className="mt-1 select-text break-all font-mono text-[11px] text-warning-600">
+							{isSession?.student?.student_uuid ?? ""}
+						</div>
 					</div>
 				) : null}
 

@@ -1076,7 +1076,7 @@ export default function Page_Carrinho(): JSX.Element {
 											</Button>
 
 													<Button
-														className="h-20 px-4 justify-between items-center bg-primary-50 border-1 border-primary-200 active:bg-primary-200"
+														className="h-20 px-4 justify-start items-center bg-primary-50 border-1 border-primary-200 active:bg-primary-200"
 													variant="flat"
 													color="primary"
 													isLoading={isPixGenerating}
