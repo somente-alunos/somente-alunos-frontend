@@ -1173,11 +1173,14 @@ export default function Page_Library(): JSX.Element {
 					.replace(/[^a-z0-9]+/g, "-")
 					.replace(/^-+|-+$/g, "")
 				const Const_fileNameSafe = Const_fileNameBase || `conteudo-${isViewerItem.content_uuid.slice(0, 8)}`
-				filename = `${Const_fileNameSafe}.pdf`
+				// Extensao do arquivo que a API mandou (pdf, ou xlsx/docx... quando o conteudo e so para baixar)
+				const Const_extensionMatch = (res.headers.get('content-disposition') || '').match(/\.([a-zA-Z0-9]{1,8})"?\s*$/)
+				filename = `${Const_fileNameSafe}.${Const_extensionMatch ? Const_extensionMatch[1].toLowerCase() : 'pdf'}`
 			}
 
 			// Criação do Blob e download virtual (Cópia exata da lógica antiga)
-			const blob = new Blob([buffer], { type: 'application/pdf' })
+			// PDF ou o arquivo como foi postado (planilha, Word...): o tipo e a extensao vem da API
+			const blob = new Blob([buffer], { type: res.headers.get('content-type') || 'application/octet-stream' })
 			const link = document?.createElement('a')
 			const objectUrl = URL.createObjectURL(blob)
 			link.href = objectUrl

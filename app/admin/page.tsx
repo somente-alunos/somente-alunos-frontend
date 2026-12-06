@@ -1926,7 +1926,7 @@ export default function Page_Admin(): JSX.Element {
 									<span className="text-xs font-medium text-slate-300">preview_file_content (opcional)</span>
 									<input
 										type="file"
-										accept=".pdf,.html,text/html,application/pdf"
+										accept=".pdf,.html,.xlsx,.xls,.csv,.docx,.doc,.pptx,.ppt,.zip,.txt,text/html,application/pdf"
 										onChange={(Parameter_event) => setCreateContentForm((Parameter_previous) => ({ ...Parameter_previous, preview_file_content: Parameter_event.target.files?.[0] || null }))}
 										className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-xs outline-none focus:border-sky-400"
 									/>
@@ -1935,7 +1935,7 @@ export default function Page_Admin(): JSX.Element {
 									<span className="text-xs font-medium text-slate-300">full_file_content (opcional)</span>
 									<input
 										type="file"
-										accept=".pdf,.html,text/html,application/pdf"
+										accept=".pdf,.html,.xlsx,.xls,.csv,.docx,.doc,.pptx,.ppt,.zip,.txt,text/html,application/pdf"
 										onChange={(Parameter_event) => setCreateContentForm((Parameter_previous) => ({ ...Parameter_previous, full_file_content: Parameter_event.target.files?.[0] || null }))}
 										className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-xs outline-none focus:border-sky-400"
 									/>
@@ -1959,10 +1959,10 @@ export default function Page_Admin(): JSX.Element {
 									</select>
 								</label>
 								<label className="grid gap-1 md:col-span-2">
-									<span className="text-xs font-medium text-slate-300">file (PDF/HTML)</span>
+									<span className="text-xs font-medium text-slate-300">file (PDF/HTML/planilha/Word/zip)</span>
 									<input
 										type="file"
-										accept=".pdf,.html,text/html,application/pdf"
+										accept=".pdf,.html,.xlsx,.xls,.csv,.docx,.doc,.pptx,.ppt,.zip,.txt,text/html,application/pdf"
 										onChange={(Parameter_event) => setUploadContentFileForm((Parameter_previous) => ({ ...Parameter_previous, file: Parameter_event.target.files?.[0] || null }))}
 										className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-xs outline-none focus:border-sky-400"
 									/>
