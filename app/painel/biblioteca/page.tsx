@@ -1178,6 +1178,16 @@ export default function Page_Library(): JSX.Element {
 				filename = `${Const_fileNameSafe}.${Const_extensionMatch ? Const_extensionMatch[1].toLowerCase() : 'pdf'}`
 			}
 
+			// Arquivo só para baixar (planilha, Word...): nome exatamente como o admin postou
+			if (!(res.headers.get('content-type') || '').includes('application/pdf')) {
+				const Const_originalNameMatch = (res.headers.get('content-disposition') || '').match(/filename\*=UTF-8''([^;]+)/i)
+				if (Const_originalNameMatch && Const_originalNameMatch[1]) {
+					try {
+						filename = decodeURIComponent(Const_originalNameMatch[1])
+					} catch {}
+				}
+			}
+
 			// Criação do Blob e download virtual (Cópia exata da lógica antiga)
 			// PDF ou o arquivo como foi postado (planilha, Word...): o tipo e a extensao vem da API
 			const blob = new Blob([buffer], { type: res.headers.get('content-type') || 'application/octet-stream' })
